@@ -2,50 +2,138 @@
 
 ## Overview
 
-We need an overview of our project in /home/davdev/Projects/carbon-project.
+The Carbon Project integrates a carbon credit system with an energy token system. The core contracts are detailed in [docs/README.md](docs/README.md), including `carboncredits.sol`, `credittoken.sol`, `certification.sol`, `token.sol`, `integration/IntegrationContract.sol`, and `pledge.sol`. A key feature of this system is the issuance of carbon credits (aC) as NFTs, providing enhanced security and transparency.
 
-## Project Details
+### Rationale
 
-### Repository Structure
+Currently, City of Cape Town (CoCT) electricity users may feed electricity into the grid in exchange for a modest credit on the network. This is beneficial, but it creates a vertical monopoly where consumers who produce (i.e., *prosumers*) are prevented from sharing energy and/or surplus credits directly with their neighbors and the community at large. In addition, only feed-in energy is rewarded.
 
-- **LICENSE**: The license file for the project.
-- **README.md**: The main README file for the project.
-- **chainlink-integration/**: Directory containing integration with Chainlink.
-- **contracts/**: Directory containing smart contracts.
-- **docs/**: Directory containing documentation.
-- **esp32_firmware/**: Directory containing ESP32 firmware.
-- **open-meter/**: Directory containing open meter related files.
-- **polygon-contracts/**: Directory containing Polygon smart contracts.
+We propose the addition of a blockchain token (mJ) which is minted whenever there is "proof of production" of one watt of domestic energy. The mJ can then be traded for a carbon credit (aC) via an API to the JSE carbon trading desk, Cape Town Stock Exchange, or other carbon trading projects.
 
-### Key Files
+Benefits include the reward of domestic electricity production irrespective of the feed-in tariff, and the ability to pledge and store tokens for future economic advantage.
 
-- **chainlink-integration/integration_with_chainlink.md**: Documentation on Chainlink integration.
-- **contracts/carboncredits.sol**: Smart contract for carbon credits.
-- **contracts/certification.sol**: Smart contract for certification.
-- **contracts/credittoken.sol**: Smart contract for credit tokens.
-- **contracts/IntegrationContract.sol**: Smart contract for integration.
-- **contracts/pledge.sol**: Smart contract for pledges.
-- **contracts/token.sol**: Smart contract for tokens.
-- **docs/benefit_loop_diagram.md**: Documentation on the benefit loop diagram.
-- **docs/chainlink_integration.md**: Documentation on Chainlink integration.
-- **docs/prepaid_meter_data_acquisition.md**: Documentation on prepaid meter data acquisition.
-- **docs/README.md**: README file for the documentation.
-- **docs/READMESPEC.md**: README file for the documentation specifications.
-- **docs/solar_power_metering_method.md**: Documentation on solar power metering method.
-- **docs/white-paper.md**: White paper documentation.
-- **docs/contracts/**: Directory containing documentation for smart contracts.
-- **docs/schematics/**: Directory containing schematics documentation.
-- **docs/specifications/**: Directory containing specifications documentation.
-- **esp32_firmware/main.cpp**: Main firmware file for ESP32.
-- **esp32_firmware/README.md**: README file for ESP32 firmware.
-- **open-meter/README.md**: README file for open meter.
-- **open-meter/gerber/metering_device.gbr**: Gerber file for metering device.
-- **polygon-contracts/carboncredits.sol**: Smart contract for carbon credits on Polygon.
-- **polygon-contracts/certification.sol**: Smart contract for certification on Polygon.
-- **polygon-contracts/credittoken.sol**: Smart contract for credit tokens on Polygon.
-- **polygon-contracts/integrationcontract.sol**: Smart contract for integration on Polygon.
-- **polygon-contracts/pledge.sol**: Smart contract for pledges on Polygon.
-- **polygon-contracts/token.sol**: Smart contract for tokens on Polygon.
+Read our [white paper](https://github.com/Muizenberg-Electricity-Cooperative/Carbon-Project/blob/main/docs/white-paper.md) if you want to understand how we got to this point.
+
+## Project Structure
+
+- **`carboncredits.sol`:** Core contract for managing carbon credit holders, verifiers, and customers.
+- **`credittoken.sol`:** ERC20 token contract for carbon credits, inheriting from `carboncredits.sol`.
+- **`certification.sol`:** Contract for a specific certification standard (e.g., Gold Standard), inheriting from `credittoken.sol`.
+- **`integration/IntegrationContract.sol`:** Contract integrating the carbon credit system with the energy token system.
+- **`token.sol`:** Contract for energy (mJ) and carbon credit (aC) tokens. This contract now supports the issuance of aC tokens as NFTs.
+- **`pledge.sol`:** Contract for pledging mJ and/or aC tokens to generate CarB tokens.
+- **`docs/README.md`:** Detailed documentation for all contracts.
+- **`docs/chainlink_integration.md`:** Documentation for Chainlink oracle integration.
+- **`docs/system_diagram.md`:** Mermaid diagram visualizing the contract system.
+- **`docs/electricity_meter_data_spec.md`:** Specification for electricity meter data output port.
+- **`docs/white-paper.md`:** MECC White Paper.
+- **`docs/prepaid_meter_data_acquisition.md`:** Documentation for data acquisition from prepaid meters.
+- **`docs/esp32_data_acquisition_diagram.md`:** Mermaid diagram visualizing the ESP32 data acquisition system.
+- **`esp32_firmware/main.cpp`:** ESP32 firmware for data acquisition.
+- **`open-meter/README.md`:** Open-meter project for electricity meter data acquisition.
+- **`open-meter/main.cpp`:** ESP32 firmware for data acquisition.
+
+## Integration Details
+
+The `IntegrationContract.sol` facilitates the interaction between the carbon credit system and the energy token system. It allows for the accrual of aC tokens based on carbon credit issuance and potentially mJ token usage (requires further implementation).
+
+A `Chainlink oracle` is planned for verifying energy usage data and minting mJ tokens.
+
+A `Data Output Port specification` ([docs/electricity_meter_data_spec.md](docs/electricity_meter_data_spec.md)) is proposed to facilitate data acquisition for the Chainlink oracle.
+
+A [method of scraping data from the current metering system](docs/prepaid_meter_data_acquisition.md) utilizing ESP32 & MPEG is also proposed.
+
+## Polygon Network Refactoring
+
+Refactoring this project to the Polygon network involved recompiling the [contracts for the Polygon network](polygon-contracts/) and will require deployment to a Polygon-compatible RPC endpoint. Key considerations include:
+
+- **Gas Costs:** Gas costs on Polygon are generally lower than on Ethereum, potentially reducing transaction fees.
+- **Network Compatibility:** Ensure compatibility with Polygon-specific tools and libraries.
+- **Bridge Considerations:** If any existing contracts are deployed on Ethereum, a bridge mechanism might be needed to transfer tokens or data between networks. Since this project is not yet deployed, this is not a current concern.
+
+## Diagram of our System
+
+You can view a [mermaid diagram of our system here](docs/benefit_loop_diagram.md), alongside other diagrams in our [schematics folder](docs/schematics/).
+
+``` mermaid
+%%{
+  init: {
+    'theme': 'base',
+    'themeVariables': {
+      'primaryColor': '#BB2528',
+      'primaryTextColor': '#fff',
+      'primaryBorderColor': '#7C0000',
+      'lineColor': '#F8B229',
+      'secondaryColor': '#006100',
+      'tertiaryColor': '#fff'
+    }
+  }
+}%%
+
+graph LR
+    subgraph "Data Acquisition"
+        A[Prepaid Meter Data Port] --> B(Data Acquisition System);
+        C[Prepaid Meter No Data Port] --> D(ESP32 + Camera);
+        D --> B;
+        B --> E(Data Processing);
+        Z[Domestic Electricity Production] --> B;
+    end
+
+    subgraph "Domestic Energy Production"
+        Z --> Y[Home Solar Array];
+        Z --> X[Home Wind Gen];
+        Z --> W[Micro-grid];
+        Z --> V[Community Owned Projects];
+    end
+
+    E --> F{Chainlink Oracle};
+    F --> G[Smart Contracts];
+
+    subgraph "Smart Contracts"
+        G --> H[Token Contract MJ, aC];
+        G --> I[Pledge Contract CarB];
+        H --> J[Certification Contract NFTs];
+    end
+
+    subgraph "Token System"
+        H; I; J;
+        J --> K[User Wallet MetaMask/Phantom];
+        I --> L[Community Projects];
+        H --> O[Energy Bank];
+    end
+
+    subgraph "Carbon Market Integration"
+        aC --> M[JSE Carbon Trading Desk];
+        aC --> N[Other Carbon Platforms];
+    end
+
+    style A fill:#ccf,stroke:#333,stroke-width:2px;
+    style J fill:#ccf,stroke:#333,stroke-width:2px;
+    style G fill:#ccf,stroke:#333,stroke-width:2px;
+    linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 stroke:#666,stroke-width:2px;
+
+    classDef token fill:#ccf,stroke:#333,stroke-width:2px;
+    classDef nft fill:#ccf,stroke:#333,stroke-width:2px;
+    classDef oracle fill:#ccf,stroke:#333,stroke-width:2px;
+
+    class H,J token;
+    class F oracle;
+
+  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#666,stroke-width:2px
+    style A fill:#ccf,stroke:#333,stroke-width:2px
+    style J fill:#ccf,stroke:#333,stroke-width:2px
+    style G fill:#ccf,stroke:#333,stroke-width:2px
+```
+
+## Future Work
+
+- Implement the Chainlink oracle integration.
+- Implement the carbon credit gateway API.
+- Further define the relationship between mJ and aC token accrual.
+- Thorough testing and modeling to assess viability.
+- Further define the pledge system.
+- Implementation of an 'honest-broker' verification system.
+- Explore autobidding & time-of-use windows.
 
 ## Getting Started
 
